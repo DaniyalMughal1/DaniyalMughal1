@@ -5,18 +5,22 @@ renderer (`banner.js`, plain Canvas 2D, no dependencies) draws every version, so
 drift apart:
 
 ```
-assets/banner.avif          README default: ambient loop (expressive), animated AVIF, 16 s, ~3.3 MB
-assets/banner-still.webp    README for reduced motion and browsers without AVIF: resting frame, ~0.5 MB
-assets/banner.webp          the earlier cursor-sweep loop (not used by the README any more)
+assets/banner.avif          README default: ambient loop (expressive), animated AVIF, 16 s, ~2 MB
+assets/banner-still.webp    README for reduced motion and browsers without AVIF: resting frame, ~0.3 MB
+assets/banner.webp          the earlier cursor-sweep loop, in the old blue (not used by the README)
 assets/banner.png           the resting frame, lossless (the high-res master still)
+assets/links/               the README's orange nav links, one SVG per link and GitHub theme
 banner/index.html           interactive version: real cursor, GitHub Pages / portfolio ready
 banner/banner.js            the renderer + effect (everything tunable lives in DEFAULTS)
 banner/ambient.js           ambient mode for the README loop (PRESETS: subtle, balanced, expressive)
-banner/assets/plate.png     the mockup's landscape with the lettering removed
+banner/assets/plate.png     the first mockup's landscape with the lettering removed (blue night)
+banner/assets/plate-ember.png  that plate graded to charcoal with sunset light (what's drawn)
 banner/assets/logos/        PROVISIONAL logos lifted from the mockup (replace, see below)
-banner/assets/fonts/        Inter Display ExtraBold, Geist Mono Light, Departure Mono (OFL)
-banner/reference/           the approved mockup, kept as the visual source of truth
-banner/tools/               plate + logo extraction, renderer, previews, recording, benchmark
+banner/assets/fonts/        Inter Display ExtraBold, Geist Mono Light, Departure Mono, and a
+                            Geist Sans subset for the link SVGs (all OFL)
+banner/reference/           the approved mockups: mockup.webp (layout) and mockup-ember.webp
+                            (the charcoal and copper palette)
+banner/tools/               plate + logo extraction, grade, links, renderer, previews, recording
 banner/preview/             local review output (git-ignored)
 ```
 
@@ -38,14 +42,18 @@ bun run serve                     # http://localhost:4173/banner/ (add ?tune for
 `bunx playwright-core install chromium-headless-shell`. `bun tools/render.ts --gif` also
 writes a GIF of the loop to `preview/` for comparison.
 
-The plate and the provisional logos are one-off extractions from the mockup and are already
-committed. Only rerun them if the mockup changes (`pip install numpy scipy pillow
-opencv-python-headless`):
+The plate, the grade, the provisional logos and the link SVGs are committed, so a render
+doesn't need Python. Rerun them only when what they're made from changes (`pip install numpy
+scipy pillow opencv-python-headless fonttools brotli`):
 
 ```bash
 python3 tools/make_plate.py reference/mockup.webp assets/plate.png --debug preview/
 python3 tools/extract_logos.py reference/mockup.webp assets/plate.png assets/logos/
+python3 tools/grade_plate.py assets/plate.png assets/plate-ember.png --debug preview/grade/
+python3 tools/make_links.py                 # ../assets/links/*.svg
 ```
+
+After a new grade, rerun `bun run render:still` and the ambient loop.
 
 ## The ambient README loop (`ambient.js`)
 
@@ -113,8 +121,8 @@ logos: [
 ],
 ```
 
-`mono-halftone` recolours the mark to the banner's off-white and screens it with the same
-~3 px dot as the photograph; `mono` skips the dots. Keep `h` similar (the two marks are
+`mono` (the current setting) recolours the mark to `color.logo`, a soft off-white;
+`mono-halftone` also screens it with the same ~3 px dot as the photograph. Keep `h` similar (the two marks are
 balanced by eye, not by equal box sizes) and keep the aspect ratio of each file. Then run
 `bun run render` and delete the two `*-provisional.png` files. The plate under the logos is
 already clean, so nothing else needs regenerating.
@@ -140,6 +148,19 @@ landscape: it masks the letters (fitted font outlines plus their dark halo), the
 logos and the scattered glyphs, fills the holes with a depth-adaptive smooth estimate of the
 sky, then copies the mockup's own ~3 px halftone grain back in from nearby clean blocks. About
 18 % of pixels are rebuilt, almost all of them dark sky that sits under the name anyway.
+
+**Palette.** `grade_plate.py` turns that blue night into charcoal with sunset light, layer by
+layer rather than with a filter. A red-filtered black and white makes the blue sky dark and
+keeps the clouds' form. Each layer (sky, clouds, sea, land) has its own tone curve. The ~3 px
+halftone screen is carried as a relative modulation, so the dots survive in the darkest sky.
+Warmth is treated as light from a low sun on the horizon: it lands on cloud edges, the
+horizon haze, the sea under the sun and the lit faces of the ruins and bushes, in proportion
+to how bright each pixel is. Shadows stay neutral. Lit pixels blend toward copper and pale
+to cream at the very top. Only the sun core and glints lean toward the portfolio accent
+(#FF7A17). The lettering is `color` in `DEFAULTS`: off-white ink (#EAEAEA), a dimmer ash for
+variety, and a muted copper for a small share of glyphs (`ascii.copper`, rising toward the
+bottom of the dissolve). That pick hashes each glyph's phase, so the characters themselves
+didn't change.
 
 **Type.** The name is Inter Display ExtraBold at 199.3 px with Inter's square-punctuation set
 (ss07, square i-dot) baked in, which matched the mockup's letter outlines best of eight
@@ -176,6 +197,11 @@ live profile page:
 - Relative `src` / `srcset` paths are rewritten to `raw.githubusercontent.com`, which serves
   `.webp` as `image/webp` (and `.avif`, `.gif`, `.png` with their own types).
 - GIFs get GitHub's play/pause control; other formats just autoplay.
+- `<source media="(prefers-color-scheme: dark)">` follows the viewer's GitHub theme. The nav
+  links use it: GitHub drops any colour on a real link, so each link is a small SVG of the
+  word (Geist Sans outlines, `tools/make_links.py`) inside its `<a>`, with a lighter orange
+  for the dark theme and a deeper one that keeps 4.5:1 on white. `align="absmiddle"` keeps
+  the words level with the text "·" between them.
 
 The README loop is animated AVIF (see the ambient section above for why): the `<picture>` has
 a `type="image/avif"` source, and browsers without AVIF get the still. For the earlier
