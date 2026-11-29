@@ -262,7 +262,7 @@
           var prob = a.residueRows[rr] * (0.35 + 1.1 * colCov[c]);
           if (R() > prob) continue;
           var heavy = rr === 0 && colCov[c] > 0.45 ? 0.3 : 0.06;
-          add({ x: x + cw / 2 + (R() - 0.5) * 2, y: y + ch / 2, kind: 1, ch: pick(R() < heavy ? (R() < 0.5 ? a.dense : a.mid) : a.residue),
+          add({ x: x + cw / 2 + (R() - 0.5) * 2, y: y + ch / 2, kind: 1, residue: true, ch: pick(R() < heavy ? (R() < 0.5 ? a.dense : a.mid) : a.residue),
                 alpha: lerp(0.45, 0.85, R()) * (1 - rr * 0.16), size: 0.92 });
         }
       }
@@ -276,7 +276,7 @@
       if (cover(sx - 6, sy - 8, 12, 16) > 0.05) continue;
       sx = x0 + Math.round((sx - x0) / cw) * cw + cw / 2;
       sy = a.originY + Math.round((sy - a.originY) / ch) * ch + ch / 2;
-      add({ x: sx, y: sy, kind: 1, ch: pick(R() < 0.25 ? a.mid : a.light), alpha: lerp(0.28, 0.62, R()), size: 0.85 });
+      add({ x: sx, y: sy, kind: 1, stray: true, ch: pick(R() < 0.25 ? a.mid : a.light), alpha: lerp(0.28, 0.62, R()), size: 0.85 });
     }
 
     // struct-of-arrays for the hot loop
@@ -378,6 +378,9 @@
     this.drawSubtitle(b);
     this.drawLogos(b);
     this.base = base;
+    var ov = canvas(CW, CH), o = ov.getContext('2d');      // subtitle + logos alone (ambient.js)
+    o.setTransform(s, 0, 0, s, 0, 0); this.drawSubtitle(o); this.drawLogos(o);
+    this.overlay = ov;
 
     // name: solid → square screen → ghost, plus the resting glyphs
     var nm = canvas(Math.ceil(rg.w * s), Math.ceil(rg.h * s)), c = nm.getContext('2d');
@@ -447,6 +450,7 @@
     var n0 = cfg.name; lc.font = n0.size + 'px "' + cfg.fonts.display.family + '"';
     for (var li = 0; li < this.letters.length; li++) lc.strokeText(this.letters[li].ch, this.letters[li].x, this.baseline);
     gc.setTransform(1, 0, 0, 1, 0, 0); gc.globalCompositeOperation = 'destination-in'; gc.drawImage(lm, 0, 0);
+    this.letterMask = lm;
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(gl, 0, 0);
     this.nameRest = nm;
     this.work = canvas(nm.width, nm.height);
@@ -734,6 +738,7 @@
   root.HalftoneBanner = {
     DEFAULTS: DEFAULTS,
     W: W, H: H,
+    Banner: Banner, util: { rng: rng, smoothstep: smoothstep, lerp: lerp, canvas: canvas },
     create: async function (el, opts, base) {
       var b = new Banner(el, merge(DEFAULTS, opts || {}));
       await b.init(base || '');

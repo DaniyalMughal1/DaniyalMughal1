@@ -4,6 +4,7 @@
 <style>html,body{margin:0;background:#000}canvas{display:block}</style>
 <canvas id="c" width="2000" height="667"></canvas>
 <script src="../banner.js"></script>
+<script src="../ambient.js"></script>
 <script>
   // Driven by tools/render.ts. Renders at a fixed scale and steps the simulation with a fixed
   // timestep and a seeded RNG, so every run produces identical frames.
@@ -69,6 +70,21 @@
     if (i === 0) { banner.reset(); last = null; }   // frame 0 is the resting frame, always
     banner.draw();
     return snap();
+  };
+  // ---- ambient loop (README): everything is a function of t, periodic in T -------------
+  let amb;
+  window.ambientPlan = (preset, T, fps, seed) => {
+    banner.ambientInit(preset, T, seed);
+    amb = { T, fps, n: Math.round(T * fps) };
+    return amb.n;
+  };
+  window.ambientFrameAt = (i, type, quality) => { banner.ambientFrame(i / amb.fps); return snap(type, quality); };
+  window.ambientSeam = () => {           // frame at t = T must equal frame at t = 0
+    const ctx = document.getElementById('c').getContext('2d');
+    banner.ambientFrame(0); const a = ctx.getImageData(0, 0, 2000, 667).data;
+    banner.ambientFrame(amb.T); const b = ctx.getImageData(0, 0, 2000, 667).data;
+    let diff = 0; for (let k = 0; k < a.length; k++) diff = Math.max(diff, Math.abs(a[k] - b[k]));
+    return diff;
   };
   window.loopStats = () => ({ active: banner.active, energy: banner.maxEnergy, dust: banner.dust.length });
 </script>

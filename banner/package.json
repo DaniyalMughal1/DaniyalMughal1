@@ -8,6 +8,7 @@
     "render:still": "bun tools/render.ts still",
     "preview": "bun tools/preview.ts",
     "record": "bun tools/record.ts",
+    "ambient": "bun tools/ambient.ts",
     "bench": "bun tools/bench.ts 1440 900 2"
   },
   "devDependencies": {

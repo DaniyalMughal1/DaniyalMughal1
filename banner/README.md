@@ -1,15 +1,17 @@
 # the banner
 
 The profile header: the approved halftone landscape with the name dissolving into ASCII. One
-renderer (`banner.js`, plain Canvas 2D, no dependencies) draws all three versions, so they
-can't drift apart:
+renderer (`banner.js`, plain Canvas 2D, no dependencies) draws every version, so they can't
+drift apart:
 
 ```
-assets/banner.webp          README default: animated loop, 2000 × 667, ~1.8 MB, 8.8 s, seamless
-assets/banner-still.webp    README for visitors with reduced motion: the resting frame, ~0.5 MB
+assets/banner.avif          README default: ambient loop (expressive), animated AVIF, 16 s, ~3.3 MB
+assets/banner-still.webp    README for reduced motion and browsers without AVIF: resting frame, ~0.5 MB
+assets/banner.webp          the earlier cursor-sweep loop (not used by the README any more)
 assets/banner.png           the resting frame, lossless (the high-res master still)
 banner/index.html           interactive version: real cursor, GitHub Pages / portfolio ready
 banner/banner.js            the renderer + effect (everything tunable lives in DEFAULTS)
+banner/ambient.js           ambient mode for the README loop (PRESETS: subtle, balanced, expressive)
 banner/assets/plate.png     the mockup's landscape with the lettering removed
 banner/assets/logos/        PROVISIONAL logos lifted from the mockup (replace, see below)
 banner/assets/fonts/        Inter Display ExtraBold, Geist Mono Light, Departure Mono (OFL)
@@ -24,14 +26,15 @@ banner/preview/             local review output (git-ignored)
 cd banner
 bun install                       # playwright-core only (headless Chromium for rendering)
 bun run render                    # ../assets/banner.{png,webp} + banner-still.webp (~40 s)
+bun tools/ambient.ts expressive --publish   # ../assets/banner.avif, the README loop (~35 s)
 bun run preview                   # README as GitHub renders it: desktop/mobile × light/dark
 bun run record                    # preview/interactive-demo.mp4 with a scripted mouse
 bun run bench                     # frame times for the interactive page (1440 × 900 @2x)
 bun run serve                     # http://localhost:4173/banner/ (add ?tune for sliders)
 ```
 
-`render` and `record` also need `ffmpeg` and libwebp's `img2webp` / `cwebp`
-(`brew install ffmpeg webp`). On a new machine, install the browser once with
+`render`, `ambient` and `record` also need `ffmpeg` (with libsvtav1 for AVIF) and libwebp's
+`img2webp` / `cwebp` (`brew install ffmpeg webp`). On a new machine, install the browser once with
 `bunx playwright-core install chromium-headless-shell`. `bun tools/render.ts --gif` also
 writes a GIF of the loop to `preview/` for comparison.
 
@@ -43,6 +46,29 @@ opencv-python-headless`):
 python3 tools/make_plate.py reference/mockup.webp assets/plate.png --debug preview/
 python3 tools/extract_logos.py reference/mockup.webp assets/plate.png assets/logos/
 ```
+
+## The ambient README loop (`ambient.js`)
+
+GitHub can't run the cursor effect, so the README loop animates on its own: the ASCII rows
+under the solid letters keep evolving (characters cross-fade on independent 0.3–2.5 s
+schedules, flicker slightly, occasionally fade out and back, a small cluster dissolves and
+rebuilds now and then, a few specks drift down), while the clouds' tone shifts a few pixels
+under a fixed halftone screen, individual dots breathe, the sun's reflection glints and the
+horizon glow swells. The solid letters, ruins, hills, foreground, subtitle and logos never
+change. Every motion is periodic in the loop length, so the last frame flows into the first.
+
+```bash
+bun run ambient                              # subtle, balanced, expressive → preview/ambient/
+bun tools/ambient.ts balanced --T 16 --fps 20 --crf 34
+open http://localhost:4173/banner/preview/ambient/   # side-by-side at profile width (bun run serve)
+```
+
+The three intensities are `PRESETS` at the top of `ambient.js` (character-swap share and
+intervals, flicker, fade-outs, clusters, drifting specks, cloud shift, dot breathing, water
+ripple and glint, horizon swell). The loop is encoded as animated AVIF: AV1 compresses frame
+to frame, which matters when the whole sky moves a little. For the balanced loop it came out
+at 3.1 MB against 4.7 MB for animated WebP, and held the clouds at 35 dB PSNR where WebP
+dropped to 29 dB (worse than the motion itself).
 
 ## Tune the effect
 
@@ -140,7 +166,7 @@ completely when nothing moves, when the banner is off-screen and when the tab is
 software rendering (a worst case), drawing takes about 4.5 ms a frame at 1440 px wide on a 2×
 screen and 1.3 ms at 1×.
 
-## Why animated WebP for the README
+## README formats
 
 GitHub sanitises READMEs: no scripts, canvases, iframes or `<video>`, so the interactive
 version can't run there. What it does keep, checked through GitHub's own Markdown API and the
@@ -151,8 +177,9 @@ live profile page:
   `.webp` as `image/webp` (and `.avif`, `.gif`, `.png` with their own types).
 - GIFs get GitHub's play/pause control; other formats just autoplay.
 
-Encoding the same 220 frames: animated WebP q90 is 1.8 MB, GIF (256 colours, frame-diff) is
-2.8 MB. Both keep the halftone texture (PSNR ~37 dB on the first frame); the GIF's palette
+The README loop is animated AVIF (see the ambient section above for why): the `<picture>` has
+a `type="image/avif"` source, and browsers without AVIF get the still. For the earlier
+cursor-sweep loop, where only the lettering changes, the same 220 frames came out at 1.8 MB
+as animated WebP q90 and 2.8 MB as GIF (256 colours, frame-diff). Both keep the halftone texture (PSNR ~37 dB on the first frame); the GIF's palette
 dithers the sunset gradient a little. WebP is smaller, closer to the source and supported by
-every current browser, so it's the default. If you'd rather have
-GitHub's pause button, swap in `preview/banner.gif` from `bun tools/render.ts --gif`.
+every current browser, so that loop used it. GitHub adds a pause button only to GIFs.
