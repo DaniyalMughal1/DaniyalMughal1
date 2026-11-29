@@ -73,7 +73,11 @@
   };
   // ---- ambient loop (README): everything is a function of t, periodic in T -------------
   let amb;
-  window.ambientPlan = (preset, T, fps, seed) => {
+  window.ambientPlan = async (preset, T, fps, seed) => {
+    if (banner.cfg.maskPlate && !banner.maskPlate) {
+      const im = new Image(); im.src = '../' + banner.cfg.maskPlate; await im.decode();
+      banner.maskPlate = im;
+    }
     banner.ambientInit(preset, T, seed);
     amb = { T, fps, n: Math.round(T * fps) };
     return amb.n;

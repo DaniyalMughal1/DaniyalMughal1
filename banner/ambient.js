@@ -101,11 +101,16 @@
     for (var i = 0; i < n; i++) { ch[0][i] = px[i * 4]; ch[1][i] = px[i * 4 + 1]; ch[2][i] = px[i * 4 + 2]; }
     var r = Math.max(1, Math.round(2 * s));
     var low = ch.map(function (a) { return blur3(a, w, h, r); });
-    var lum = new Float32Array(n), lumLow = new Float32Array(n);
-    for (i = 0; i < n; i++) {
-      lum[i] = 0.3 * ch[0][i] + 0.59 * ch[1][i] + 0.11 * ch[2][i];
-      lumLow[i] = 0.3 * low[0][i] + 0.59 * low[1][i] + 0.11 * low[2][i];
+    // where the clouds, sea and glint are is read off the ungraded plate (maskPlate), so the
+    // motion stays where it was whatever the grade does to brightness
+    var mp = px;
+    if (this.maskPlate) {
+      var mc = U.canvas(w, h).getContext('2d', { willReadFrequently: true });
+      mc.drawImage(this.maskPlate, 0, 0, w, h); mp = mc.getImageData(0, 0, w, h).data;
     }
+    var lumLow = new Float32Array(n), ml = new Float32Array(n);
+    for (i = 0; i < n; i++) ml[i] = 0.3 * mp[i * 4] + 0.59 * mp[i * 4 + 1] + 0.11 * mp[i * 4 + 2];
+    lumLow = blur3(ml, w, h, r);
     var lumWide = blur3(lumLow, w, h, Math.max(2, Math.round(6 * s)));
     // masks
     var cloud = new Float32Array(n), water = new Float32Array(n), glint = new Float32Array(n),
@@ -225,7 +230,7 @@
       var o = self.cells[src[(R() * src.length) | 0].i];
       A.particles.push({ x: o.x + (R() - 0.5) * 8, y: o.y + (R() - 0.3) * 6, at: (k + R()) * T / p.particles,
                          life: lerp(1.8, 3.6, R()), dy: lerp(p.drift[0], p.drift[1], R()), sway: (R() - 0.5) * 4,
-                         ch: pick(POOLS.speck), tint: R() < 0.5 ? 1 : (R() < 0.6 ? 2 : 0), a: lerp(0.45, 0.8, R()) });
+                         ch: pick(POOLS.speck), tint: R() < 0.5 ? 1 : (R() < 0.3 ? 2 : 0), a: lerp(0.45, 0.8, R()) });
     }
     this.ambientBackground();
     var rg = this.region;

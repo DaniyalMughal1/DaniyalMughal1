@@ -27,13 +27,19 @@
   var W = 2000, H = 667;
 
   var DEFAULTS = {
-    plate: 'assets/plate.png',
+    // the landscape, graded from the original night plate by tools/grade_plate.py
+    plate: 'assets/plate-ember.png',
+    // the ungraded plate: only the ambient loop reads it, to find clouds, sea and glint
+    maskPlate: 'assets/plate.png',
     fonts: {
       display: { family: 'HB Display', url: 'assets/fonts/InterDisplay-ExtraBold-ss07.woff2' },
       mono: { family: 'HB Mono', url: 'assets/fonts/GeistMono-Light.woff2' },
       glyph: { family: 'HB Glyph', url: 'assets/fonts/DepartureMono-Regular.woff2' }
     },
-    color: { ink: '#F2F0F5', lavender: '#CDC6F3', periwinkle: '#9AABF2' },
+    // ink: the name, subtitle and most glyphs. ash: a dimmer off-white for glyph variety.
+    // copper: the rare warm glyph, as if a few characters caught the sunset. logo: the marks
+    // and the divider, a step softer than the type.
+    color: { ink: '#EAEAEA', ash: '#BDB9B4', copper: '#A67D66', logo: '#D3D0CB' },
 
     // ---- type, measured from the approved mockup -------------------------------------
     name: {
@@ -67,6 +73,7 @@
       descAlpha: [0.85, 0.7, 0.5, 0.3],      // descender rows of y and g
       residueRows: [0.4, 0.24, 0.1, 0.04],   // fill probability for the rows under the baseline
       strays: 46,
+      copper: [0.012, 0.05],   // share of resting glyphs in copper: top glyph row → bottom of the residue
       seed: 20251129
     },
     subtitle: {
@@ -74,12 +81,12 @@
       size: 25.5, tracking: 0, centerX: 1000, capTop: 388, alpha: 0.9
     },
     // PROVISIONAL logos lifted from the mockup. Swap for the official marks (README.md).
-    // treatment: 'none' = draw as-is; 'mono' = recolour to ink; 'mono-halftone' = ink + dot screen
+    // treatment: 'none' = draw as-is; 'mono' = recolour to color.logo; 'mono-halftone' = that + dot screen
     logos: [
-      { src: 'assets/logos/waterloo-provisional.png', x: 739, y: 452, w: 225, h: 55, treatment: 'none' },
-      { src: 'assets/logos/laurier-provisional.png', x: 1036, y: 446, w: 222, h: 61, treatment: 'none' }
+      { src: 'assets/logos/waterloo-provisional.png', x: 739, y: 452, w: 225, h: 55, treatment: 'mono' },
+      { src: 'assets/logos/laurier-provisional.png', x: 1036, y: 446, w: 222, h: 61, treatment: 'mono' }
     ],
-    divider: { x: 999.5, y0: 449, y1: 502, width: 1.7, alpha: 0.72 },
+    divider: { x: 999.5, y0: 449, y1: 502, width: 1.7, alpha: 0.62 },
 
     // ---- the interaction -----------------------------------------------------------
     effect: {
@@ -124,6 +131,10 @@
   }
   function smoothstep(a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
   function lerp(a, b, t) { return a + (b - a) * t; }
+  function rgba(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
   function canvas(w, h) {
     var c = (typeof OffscreenCanvas !== 'undefined' && root.__HB_OFFSCREEN__ !== false)
       ? new OffscreenCanvas(Math.max(1, w), Math.max(1, h))
@@ -222,8 +233,15 @@
     function pick(set) { return set[(R() * set.length) | 0]; }
     function add(o) {
       o.phase = R() * 6.283;
-      // resting glyphs stay ink; uncovered ones get a little lavender / periwinkle variety
-      o.tint = o.kind === 1 ? (o.size < 1 && R() < 0.15 ? 1 : 0) : (R() < 0.7 ? 0 : (R() < 0.6 ? 1 : 2));
+      // resting glyphs are ink with a little ash; uncovered ones get a little more variety.
+      // A few resting glyphs are copper, more of them toward the bottom of the dissolve. That
+      // pick hashes the phase instead of drawing from R(), so the characters stay exactly as
+      // they were.
+      o.tint = o.kind === 1 ? (o.size < 1 && R() < 0.15 ? 1 : 0) : (R() < 0.7 ? 0 : (R() < 0.8 ? 1 : 2));
+      if (o.kind === 1 && o.tint === 0) {
+        var u = (o.phase * 4093.173) % 1;
+        if (u < lerp(a.copper[0], a.copper[1], smoothstep(a.originY, baseline + 4 * ch, o.y))) o.tint = 2;
+      }
       cells.push(o);
     }
 
@@ -342,7 +360,7 @@
     var s = this.scale, a = this.cfg.ascii, e = this.cfg.effect, col = this.cfg.color;
     var fx = a.pixelX * e.glyphSize * s, fy = a.pixelY * e.glyphSize * s;
     var cw = Math.ceil(9 * fx) + 2, chh = Math.ceil(16 * fy) + 2;
-    var tints = [col.ink, col.lavender, col.periwinkle];
+    var tints = [col.ink, col.ash, col.copper];
     var chars = Array.from(new Set(this.charset.concat(this.scrambleSet)));
     var cv = canvas(cw * chars.length, chh * tints.length), c = cv.getContext('2d');
     var map = {};
@@ -422,9 +440,10 @@
     // ghost fill below, fading toward (and through) the baseline
     var top = p.microEnd, bot = this.baseline + 40;
     var g = m.createLinearGradient(0, top, 0, bot);
-    g.addColorStop(0, 'rgba(255,255,255,' + p.ghost[0] + ')');
-    g.addColorStop((this.baseline - top) / (bot - top), 'rgba(255,255,255,' + p.ghost[1] + ')');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
+    var ink = this.cfg.color.ink;
+    g.addColorStop(0, rgba(ink, p.ghost[0]));
+    g.addColorStop((this.baseline - top) / (bot - top), rgba(ink, p.ghost[1]));
+    g.addColorStop(1, rgba(ink, 0));
     m.fillStyle = g; m.fillRect(rg.x, p.ditherEnd, rg.w, bot - p.ditherEnd);
     l.setTransform(1, 0, 0, 1, 0, 0);
     l.globalCompositeOperation = 'destination-in'; l.drawImage(sc, 0, 0);
@@ -482,7 +501,7 @@
       // recolour to ink (and optionally screen it) at device resolution
       var tw = Math.ceil(L.w * s), th = Math.ceil(L.h * s), t = canvas(tw, th), tc = t.getContext('2d');
       tc.drawImage(img, 0, 0, tw, th);
-      tc.globalCompositeOperation = 'source-in'; tc.fillStyle = cfg.color.ink; tc.fillRect(0, 0, tw, th);
+      tc.globalCompositeOperation = 'source-in'; tc.fillStyle = cfg.color.logo || cfg.color.ink; tc.fillRect(0, 0, tw, th);
       if (L.treatment === 'mono-halftone') {
         var dot = canvas(Math.max(2, Math.round(3 * s)), Math.max(2, Math.round(3 * s))), dc = dot.getContext('2d');
         dc.fillStyle = '#fff'; var r = dot.width * 0.42;
@@ -493,7 +512,7 @@
       c.drawImage(t, L.x, L.y, L.w, L.h);
     }
     var d = cfg.divider;
-    if (d) { c.save(); c.globalAlpha = d.alpha; c.fillStyle = cfg.color.ink; c.fillRect(d.x - d.width / 2, d.y0, d.width, d.y1 - d.y0); c.restore(); }
+    if (d) { c.save(); c.globalAlpha = d.alpha; c.fillStyle = cfg.color.logo || cfg.color.ink; c.fillRect(d.x - d.width / 2, d.y0, d.width, d.y1 - d.y0); c.restore(); }
   };
 
   Banner.prototype.drawRest = function () {
@@ -627,7 +646,7 @@
       // dust: a few specks peel off fast-moving glyphs
       if (e.dust > 0 && en > 0.45 && R() < e.dust * dt * 2.2 * Math.min(1, Math.hypot(pv.x, pv.y) / 600)) {
         this.dust.push({ x: px[i], y: py[i], vx: vx[i] * 0.6 + pv.x * 0.12 + (R() - 0.5) * 40, vy: vy[i] * 0.6 + pv.y * 0.12 + (R() - 0.5) * 40,
-                         life: 0, max: lerp(0.25, 0.6, R()), ch: R() < 0.6 ? '.' : (R() < 0.5 ? ':' : '\''), tint: R() < 0.5 ? 1 : 2 });
+                         life: 0, max: lerp(0.25, 0.6, R()), ch: R() < 0.6 ? '.' : (R() < 0.5 ? ':' : '\''), tint: R() < 0.85 ? 1 : 2 });
       }
     }
     for (i = this.dust.length - 1; i >= 0; i--) {
