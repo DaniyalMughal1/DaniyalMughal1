@@ -5,7 +5,7 @@
 </picture>
 
 <p align="center">
-  <a href="https://daniyal.md">Portfolio</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="https://www.linkedin.com/in/daniyal-mughal-3ab83832a/">LinkedIn</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="https://covalent.md">Covalent</a>
+  <a href="https://daniyal.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/links/portfolio-dark.svg"><img src="assets/links/portfolio-light.svg" height="26" align="absmiddle" alt="Portfolio"></picture></a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="https://www.linkedin.com/in/daniyal-mughal-3ab83832a/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/links/linkedin-dark.svg"><img src="assets/links/linkedin-light.svg" height="26" align="absmiddle" alt="LinkedIn"></picture></a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="https://covalent.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/links/covalent-dark.svg"><img src="assets/links/covalent-light.svg" height="26" align="absmiddle" alt="Covalent"></picture></a>
 </p>
 
 ### Now
