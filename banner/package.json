@@ -1,0 +1,16 @@
+{
+  "name": "halftone-ascii-banner",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "bun tools/serve.ts",
+    "render": "bun tools/render.ts",
+    "render:still": "bun tools/render.ts still",
+    "preview": "bun tools/preview.ts",
+    "record": "bun tools/record.ts",
+    "bench": "bun tools/bench.ts 1440 900 2"
+  },
+  "devDependencies": {
+    "playwright-core": "1.62.1"
+  }
+}

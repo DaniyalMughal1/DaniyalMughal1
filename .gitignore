@@ -1,3 +1,6 @@
 duel/node_modules/
-# local review renders (regenerate with `cd duel && bun run preview`)
+banner/node_modules/
+# local review renders (regenerate with `cd banner && bun run render && bun run preview`)
 preview/
+# local preview-server config for the Claude desktop app
+.claude/

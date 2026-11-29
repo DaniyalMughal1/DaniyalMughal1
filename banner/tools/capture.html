@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>banner capture</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<canvas id="c" width="2000" height="667"></canvas>
+<script src="../banner.js"></script>
+<script>
+  // Driven by tools/render.ts. Renders at a fixed scale and steps the simulation with a fixed
+  // timestep and a seeded RNG, so every run produces identical frames.
+  window.HB_READY = (async () => {
+    const q = new URLSearchParams(location.search);
+    const scale = Number(q.get('scale') || 1);
+    const el = document.getElementById('c');
+    el.style.width = (2000 * scale) + 'px';
+    window.banner = await HalftoneBanner.create(el, { fixedScale: scale, interactive: false }, '../');
+    return true;
+  })();
+  window.snap = (type = 'image/png', quality) => document.getElementById('c').toDataURL(type, quality);
+
+  // ---- the scripted pointer --------------------------------------------------------------
+  // centripetal Catmull-Rom through the waypoints, re-sampled by arc length so speed is even
+  function spline(pts, samples = 2000) {
+    const P = [pts[0], ...pts, pts[pts.length - 1]], out = [];
+    for (let i = 1; i < P.length - 2; i++) {
+      const [p0, p1, p2, p3] = [P[i - 1], P[i], P[i + 1], P[i + 2]];
+      const n = Math.ceil(samples / (pts.length - 1));
+      for (let k = 0; k < n; k++) {
+        const t = k / n, t2 = t * t, t3 = t2 * t;
+        out.push([0, 1].map((j) => 0.5 * ((2 * p1[j]) + (-p0[j] + p2[j]) * t +
+          (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3)));
+      }
+    }
+    out.push(pts[pts.length - 1]);
+    const len = [0];
+    for (let i = 1; i < out.length; i++) len.push(len[i - 1] + Math.hypot(out[i][0] - out[i - 1][0], out[i][1] - out[i - 1][1]));
+    return (u) => {                                   // u in [0, 1] of arc length
+      const target = u * len[len.length - 1];
+      let lo = 0, hi = len.length - 1;
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (len[mid] < target) lo = mid; else hi = mid; }
+      const f = (target - len[lo]) / Math.max(1e-6, len[hi] - len[lo]);
+      return [out[lo][0] + (out[hi][0] - out[lo][0]) * f, out[lo][1] + (out[hi][1] - out[lo][1]) * f];
+    };
+  }
+  // ease in and out of the sweep without ever stopping in the middle
+  const ease = (u) => { const a = 0.18; return u < a ? (u * u) / (2 * a * (1 - a)) : u > 1 - a ? 1 - ((1 - u) * (1 - u)) / (2 * a * (1 - a)) : (u - a / 2) / (1 - a); };
+
+  let plan;
+  window.planLoop = (fps, tl, path) => {
+    const at = spline(path), n = Math.round((tl.holdStart + tl.sweep + tl.holdEnd) * fps);
+    plan = { fps, n, pointer: [] };
+    for (let i = 0; i < n; i++) {
+      const t = i / fps - tl.holdStart;
+      plan.pointer.push(t >= 0 && t <= tl.sweep ? at(ease(t / tl.sweep)) : null);
+    }
+    banner.reset();
+    return n;
+  };
+  // advance one frame in 1/100 s substeps (pointer interpolated inside the frame), then draw
+  let last = null;
+  window.loopFrame = (i) => {
+    const target = plan.pointer[i], sub = Math.ceil(100 / plan.fps), dt = 1 / plan.fps / sub;
+    for (let k = 1; k <= sub; k++) {
+      if (target && last) banner.setPointer(last[0] + (target[0] - last[0]) * k / sub, last[1] + (target[1] - last[1]) * k / sub);
+      else if (target) banner.setPointer(target[0], target[1]);
+      else banner.setPointer(null);
+      banner.step(dt);
+    }
+    last = target;
+    if (i === 0) { banner.reset(); last = null; }   // frame 0 is the resting frame, always
+    banner.draw();
+    return snap();
+  };
+  window.loopStats = () => ({ active: banner.active, energy: banner.maxEnergy, dust: banner.dust.length });
+</script>

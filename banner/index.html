@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daniyal Mughal</title>
+  <meta name="description" content="Daniyal Mughal, GTM Engineer Intern at Slashy (YC S25). University of Waterloo and Wilfrid Laurier University.">
+  <meta name="color-scheme" content="dark">
+  <link rel="preload" href="assets/plate.png" as="image">
+  <style>
+    :root {
+      --navy: #080F36; --deep: #14266B; --cobalt: #254BD6; --ink: #F2F0F5; --peach: #EDB8A7;
+      --muted: rgba(242, 240, 245, .55);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--navy); color: var(--ink); }
+    body {
+      min-height: 100vh; display: grid; place-items: center; padding: 16px;
+      font: 13px/1.5 "HB Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    figure { margin: 0; width: min(100%, 1600px); }
+    .frame {
+      position: relative; width: 100%; aspect-ratio: 2000 / 667;
+      background: var(--navy) url(assets/plate.png) center / cover no-repeat;  /* no flash while fonts load */
+    }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+    figcaption { margin-top: 14px; text-align: center; color: var(--muted); letter-spacing: .04em; }
+    @media (prefers-reduced-motion: reduce) { figcaption .hint { display: none; } }
+
+    /* tuning panel: add ?tune to the URL (or press T) */
+    #tune {
+      position: fixed; right: 16px; bottom: 16px; width: 270px; padding: 12px 14px 8px;
+      background: rgba(8, 15, 54, .92); border: 1px solid rgba(242, 240, 245, .15); border-radius: 8px;
+      backdrop-filter: blur(6px); display: none; font-size: 11px;
+    }
+    #tune.on { display: block; }
+    #tune label { display: grid; grid-template-columns: 96px 1fr 38px; gap: 8px; align-items: center; margin-bottom: 6px; }
+    #tune input { width: 100%; accent-color: var(--cobalt); }
+    #tune output { text-align: right; color: var(--muted); }
+    #tune .row { display: flex; justify-content: space-between; margin-top: 6px; }
+    #tune button { font: inherit; color: var(--ink); background: var(--deep); border: 0; border-radius: 4px; padding: 4px 8px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <figure>
+    <div class="frame">
+      <canvas id="banner" role="img"
+        aria-label="Daniyal Mughal. GTM Engineer Intern at Slashy (YC S25). University of Waterloo and Wilfrid Laurier University."></canvas>
+      <noscript><img src="../assets/banner.png" alt="Daniyal Mughal. GTM Engineer Intern at Slashy (YC S25)." style="width:100%;display:block"></noscript>
+    </div>
+    <figcaption><span class="hint">move across the name</span></figcaption>
+  </figure>
+  <div id="tune" aria-label="Effect tuning"></div>
+
+  <script src="banner.js"></script>
+  <script>
+    (async function () {
+      const el = document.getElementById('banner');
+      const banner = await HalftoneBanner.create(el);
+      banner.start();
+      window.banner = banner;
+
+      // ---- tuning panel ----------------------------------------------------------------
+      const KNOBS = [
+        ['radius', 30, 180, 1], ['falloff', 0.6, 4, 0.1], ['strength', 0, 3, 0.05], ['push', 0.2, 1.5, 0.02],
+        ['stiffness', 5, 120, 1], ['damping', 1, 25, 0.5], ['density', 0.5, 2, 0.25],
+        ['glyphSize', 0.6, 1.6, 0.05], ['opacityFalloff', 0.3, 3, 0.1], ['heal', 0.1, 2, 0.05],
+        ['scramble', 0, 40, 1], ['drag', 0, 4, 0.1], ['jitter', 0, 400, 10], ['dust', 0, 2, 0.05]
+      ];
+      const panel = document.getElementById('tune');
+      const initial = Object.assign({}, banner.cfg.effect);
+      panel.innerHTML = KNOBS.map(([k, min, max, step]) =>
+        `<label>${k}<input type="range" name="${k}" min="${min}" max="${max}" step="${step}" value="${banner.cfg.effect[k]}"><output>${banner.cfg.effect[k]}</output></label>`
+      ).join('') + '<div class="row"><button id="copy">copy config</button><button id="reset">reset</button></div>';
+      panel.addEventListener('input', (ev) => {
+        const k = ev.target.name; if (!k) return;
+        const v = Number(ev.target.value);
+        ev.target.nextElementSibling.value = v;
+        banner.configure({ [k]: v });
+      });
+      panel.querySelector('#reset').onclick = () => {
+        banner.configure(initial);
+        panel.querySelectorAll('input').forEach((i) => { i.value = initial[i.name]; i.nextElementSibling.value = initial[i.name]; });
+      };
+      panel.querySelector('#copy').onclick = () =>
+        navigator.clipboard.writeText('effect: ' + JSON.stringify(banner.cfg.effect, null, 2));
+      if (new URLSearchParams(location.search).has('tune')) panel.classList.add('on');
+      addEventListener('keydown', (ev) => { if (ev.key === 't' || ev.key === 'T') panel.classList.toggle('on'); });
+    })();
+  </script>
+</body>
+</html>
