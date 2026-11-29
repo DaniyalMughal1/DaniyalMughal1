@@ -1,6 +1,7 @@
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner-still.webp">
-  <img src="assets/banner.webp" width="100%" alt="Daniyal Mughal. GTM Engineer Intern @ Slashy (YC S25). University of Waterloo and Wilfrid Laurier University. The name is set in white type that dissolves into ASCII characters over a halftone landscape of clouds, ruins and a sunset sea; an unseen cursor drifts across it and the letters scatter, then rebuild.">
+  <source type="image/avif" srcset="assets/banner.avif">
+  <img src="assets/banner-still.webp" width="100%" alt="Daniyal Mughal. GTM Engineer Intern @ Slashy (YC S25). University of Waterloo and Wilfrid Laurier University. The name is set in white type that dissolves into ASCII characters over a halftone landscape of clouds, ruins and a sunset sea; the characters slowly shift and drift while the clouds, water and horizon glow move almost imperceptibly.">
 </picture>
 
 <p align="center">
