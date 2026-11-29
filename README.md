@@ -7,14 +7,10 @@
   <a href="https://daniyal.md">Portfolio</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="https://www.linkedin.com/in/daniyal-mughal-3ab83832a/">LinkedIn</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="https://covalent.md">Covalent</a>
 </p>
 
-<br>
-
-I build systems that move things, and the separate checks that can stop them. Math and CS at Waterloo, business at Laurier, both at once.
-
 ### Now
 
-- Building **[Covalent](https://covalent.md)**: shared context, file ownership and handoffs for a team's coding agents.
-- GTM engineering at **[Slashy](https://www.slashy.com)** (YC S25): pipelines that move scripts from analysis to approval to creators.
+- Building **[Covalent](https://covalent.md)**
+- GTM engineering at **[Slashy](https://www.slashy.com)** (YC S25)
 
 ### Selected work
 
