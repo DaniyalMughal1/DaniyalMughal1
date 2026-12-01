@@ -25,4 +25,4 @@
 - **Software Engineering Instructor**, Ultimate Coders · Sept 2025 – Jan 2026
 - **Co-founder and Software Developer**, Revival Autocare · June 2024 – Sept 2025
 
-<sub>BMath, Mathematics and Computer Science, University of Waterloo · BBA, Wilfrid Laurier University · 2026 – 2031</sub>
+<sub>BMath, Mathematics, University of Waterloo · BBA, Wilfrid Laurier University · 2026 – 2031</sub>
